@@ -532,10 +532,9 @@
  }
 
  .tab-btn.active {
-     background: rgb(3, 78, 139);
-     ;
-     border-color: rgb(254, 255, 255);
-     color: #ffffff;
+    background: rgb(10, 83, 47);
+    border-color: rgb(254, 255, 255);
+    color: #ffffff;
  }
 
  .tab-btn.active:hover {
