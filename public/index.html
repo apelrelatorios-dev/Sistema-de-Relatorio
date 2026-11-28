@@ -537,6 +537,18 @@
             <button type="button" class="btn-sm" id="backup-btn">Baixar backup (.json)</button>
             <span class="hint" id="backup-status"></span>
           </div>
+          <div class="audit-clean" style="margin-top:10px; flex-wrap:wrap; gap:8px;">
+            <input type="file" id="restore-file" accept=".json,application/json" style="display:none">
+            <button type="button" class="btn-sm" id="restore-btn">Restaurar backup (.json)</button>
+            <select id="restore-modo" class="btn-sm" title="Como restaurar">
+              <option value="mesclar">Mesclar (mantém o que já existe)</option>
+              <option value="substituir">Substituir tudo (apaga o atual)</option>
+            </select>
+            <span class="hint" id="restore-status"></span>
+          </div>
+          <div class="hint">Restaurar usa o arquivo .json baixado acima. Mesclar adiciona os registros que faltam e
+            sobrescreve os que têm o mesmo id; Substituir apaga relatórios, pareceres e modelos atuais antes de
+            restaurar. Requer ter rodado o restaurar-backup.sql no Supabase uma vez. Fotos e usuários não fazem parte do .json.</div>
         </div>
       </div>
 
@@ -1873,6 +1885,76 @@
       }
       return todos;
     }
+
+    document.getElementById('restore-btn').addEventListener('click', () => document.getElementById('restore-file').click());
+    document.getElementById('restore-file').addEventListener('change', async (ev) => {
+      const input = ev.target;
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const st = document.getElementById('restore-status');
+      const btn = document.getElementById('restore-btn');
+      try {
+        if (!currentUser || !currentUser.isAdmin) throw new Error('Apenas administradores.');
+        let dados;
+        try { dados = JSON.parse(await file.text()); } catch (e) { throw new Error('Arquivo de backup inválido.'); }
+        const tb = dados && dados.tabelas;
+        if (!tb || typeof tb !== 'object') throw new Error('Arquivo de backup inválido.');
+        const nomes = ['reports', 'pareceres_tecnicos', 'modelos_relatorio'];
+        const n = (k) => (Array.isArray(tb[k]) ? tb[k].length : 0);
+        for (const k of nomes) {
+          if (Array.isArray(tb[k]) && tb[k].some((r) => !r || r.id === undefined || r.id === null)) throw new Error('Backup inválido: registro sem id em ' + k + '.');
+        }
+        const modo = document.getElementById('restore-modo').value;
+        const msg = `Restaurar o backup "${file.name}"` + (dados.gerado_em ? ` (gerado em ${new Date(dados.gerado_em).toLocaleString('pt-BR')})` : '') +
+          `?\n\n${n('reports')} relatórios, ${n('pareceres_tecnicos')} pareceres, ${n('modelos_relatorio')} modelos, ${n('settings')} configurações.\n\n` +
+          (modo === 'substituir' ? 'ATENÇÃO: os relatórios, pareceres e modelos atuais serão APAGADOS e trocados pelos do arquivo.' : 'Modo mesclar: registros com o mesmo id serão sobrescritos; os demais são mantidos.');
+        if (!confirm(msg)) return;
+        btn.disabled = true;
+        const resumo = {};
+        const CH = 100;
+        for (const t of nomes) {
+          const lista = tb[t];
+          if (!Array.isArray(lista)) continue;
+          if (modo === 'substituir') {
+            st.textContent = `Limpando ${t}...`;
+            const { error } = await sb.from(t).delete().not('id', 'is', null);
+            if (error) throw new Error(t + ': ' + error.message);
+          }
+          resumo[t] = 0;
+          for (let i = 0; i < lista.length; i += CH) {
+            st.textContent = `Restaurando ${t} (${Math.min(i + CH, lista.length)}/${lista.length})...`;
+            const lote = lista.slice(i, i + CH);
+            let { error } = await sb.from(t).upsert(lote);
+            if (error && /foreign key/i.test(error.message)) {
+              // autor do backup não existe neste projeto: usa o administrador atual
+              ({ error } = await sb.from(t).upsert(lote.map((r) => ({ ...r, created_by: currentUser.id }))));
+            }
+            if (error) {
+              const dica = /generated always|cannot insert/i.test(error.message) ? ' (rode o restaurar-backup.sql no Supabase)' : '';
+              throw new Error(t + ': ' + error.message + dica);
+            }
+            resumo[t] += lote.length;
+          }
+        }
+        if (Array.isArray(tb.settings) && tb.settings.length) {
+          const cfg = tb.settings.filter((r) => r && r.key);
+          const { error } = await sb.from('settings').upsert(cfg);
+          if (error) throw new Error('settings: ' + error.message);
+          resumo.settings = cfg.length;
+        }
+        try { await sb.rpc('restaurar_ajustar_sequencias'); } catch (e) { /* opcional */ }
+        st.textContent = `Restaurado: ${resumo.reports || 0} relatórios, ${resumo.pareceres_tecnicos || 0} pareceres, ${resumo.modelos_relatorio || 0} modelos, ${resumo.settings || 0} configurações.`;
+        toast('Backup restaurado com sucesso.');
+        setTimeout(() => location.reload(), 2500);
+      } catch (err) {
+        console.error(err);
+        st.textContent = '';
+        toast('Erro ao restaurar: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     document.getElementById('backup-btn').addEventListener('click', async () => {
       const btn = document.getElementById('backup-btn');
