@@ -164,7 +164,7 @@
  }
 
  .auth-card button.submit:hover {
-     background: #1c9e02;
+     background: #029e0a;
  }
 
  .userstable {
@@ -206,7 +206,7 @@
 
  .audit-pager .btn-sm:disabled:hover,
  .list-pager .btn-sm:disabled:hover {
-     background: #f8f5f5;
+     background: #fff;
      color: var(--ink);
  }
 
@@ -532,9 +532,10 @@
  }
 
  .tab-btn.active {
-    background: rgb(10, 83, 47);
-    border-color: rgb(254, 255, 255);
-    color: #ffffff;
+     background: rgb(3, 78, 139);
+     ;
+     border-color: rgb(254, 255, 255);
+     color: #ffffff;
  }
 
  .tab-btn.active:hover {
@@ -557,7 +558,7 @@
 
  .card {
      background: var(--card);
-     border: 3px solid #6e6e6e;
+     border: 3px solid #a1a1a1;
      /*var(--line)*/
      ;
      border-radius: var(--radius);
@@ -871,7 +872,7 @@
  }
 
  .chip button:hover {
-     background: #088b4e;
+     background: #CFE6E8;
  }
 
  .addrow {
@@ -962,7 +963,6 @@
 
  table.chk tbody td.itemcell .rm:hover {
      color: var(--nok);
-
  }
 
  .statuscell {
@@ -997,7 +997,6 @@
 
  .statusbtn:hover {
      filter: brightness(0.97);
-     background-color: #0b9936;
  }
 
  .btn-row {
@@ -1591,7 +1590,6 @@
      font-size: 16px;
      font-weight: 700;
  }
-
  /* fechamento da última folha do relatório preventivo */
  .pv-fecho {
      margin-top: 36px;
@@ -1622,3 +1620,39 @@
      margin-top: 6px;
      font-size: 13px;
  }
+
+/* ---------- menu superior fixo ao rolar a página ---------- */
+.ledband {
+    position: sticky;
+    top: 0;
+    z-index: 40; /* acima do conteúdo, abaixo das janelas (modais) */
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+@media (max-width: 640px) {
+    /* no celular o cabeçalho fica mais compacto para não ocupar a tela toda */
+    .ledband {
+        padding: 8px 12px 8px;
+    }
+
+    .ledband .top {
+        gap: 6px;
+    }
+
+    .brand p {
+        display: none;
+    }
+
+    .brand h1 {
+        font-size: 13px;
+    }
+
+    #app-logo,
+    #brand-mark {
+        height: 26px;
+    }
+
+    .tab-btn {
+        padding: 7px 4px;
+    }
+}
