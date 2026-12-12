@@ -987,7 +987,8 @@
 
  .statusbtn.ok {
      background: var(--ok-bg);
-     color: var(--ok);
+     /*color: var(--ok);*/
+    color: #ffffff;
  }
 
  .statusbtn.nok {
