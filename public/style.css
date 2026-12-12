@@ -996,7 +996,8 @@
  }
 
  .statusbtn:hover {
-     filter: brightness(0.97);
+    /* filter: brightness(0.97);*/
+   background-color: #029e0a;
  }
 
  .btn-row {
